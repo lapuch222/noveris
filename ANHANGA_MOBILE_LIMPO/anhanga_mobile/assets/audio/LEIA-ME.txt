@@ -1,0 +1,10 @@
+ANHANGA Racing GT - trechos preparados de audio fornecido pelo usuario
+
+Arquivos:
+motor_partida.mp3: partida inicial (aproximado)
+motor_marcha_lenta.mp3: trecho de motor funcionando em marcha lenta (aproximado)
+motor_aceleracao.mp3: trecho de variacao de giro (aproximado)
+
+Importante: arquivo original e descrito como som de carro, nao ha confirmacao de Chevrolet Onix 1.0 Turbo. Nao foi preparado som de desligamento porque nao ha trecho claramente identificavel. Verifique os trechos e a licenca antes de publicar.
+
+Para Flutter: copie os arquivos para assets/audio/ e registre no pubspec.yaml.

@@ -157,11 +157,11 @@ function status(){const e=$("#st");let t=base,c=cls;if(S.t){const s=Math.round((
 setInterval(status,1000);
 // Supabase Realtime (Broadcast): sem tabela, sem login
 let cli=null,canal=null,cod=(()=>{try{return new URLSearchParams(location.search).get("codigo")||localStorage.getItem("anh_cod")}catch(e){return null}})();
-cod="MQBKUH";
+cod=String(cod||"MQBKUH").trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
 function conectar(){try{localStorage.setItem("anh_cod",cod)}catch(e){}$("#cod").value=cod;$("#canal").textContent="quarto:"+cod;
  if(!window.supabase){setSt("Sem Supabase (sem internet?). Use a demonstração.","erro");return}
  try{cli=cli||supabase.createClient(CFG.url,CFG.key);if(canal)cli.removeChannel(canal);setSt("Conectando…");
- canal=cli.channel("quarto:"+cod,{config:{broadcast:{self:false}}}).on("broadcast",{event:"estado"},m=>aplicar(m.payload,"app")).subscribe((s)=>{if(s==="SUBSCRIBED")setSt("Conectado · aguardando o app","ok");else if(s==="CHANNEL_ERROR"||s==="TIMED_OUT")setSt("Erro no canal Realtime","erro");else if(s==="CLOSED")setSt("Conexão encerrada","erro")})}catch(e){setSt("Falha ao conectar: "+e.message,"erro")}}
+ canal=cli.channel("quarto:"+cod,{config:{broadcast:{self:false}}}).on("broadcast",{event:"estado"},m=>{try{aplicar(m?.payload ?? m,"app")}catch(e){console.error("ERRO AO APLICAR:",e);setSt("Erro ao aplicar: "+e.message,"erro")}}).subscribe((s)=>{if(s==="SUBSCRIBED")setSt("Conectado · aguardando o app","ok");else if(s==="CHANNEL_ERROR"||s==="TIMED_OUT")setSt("Erro no canal Realtime","erro");else if(s==="CLOSED")setSt("Conexão encerrada","erro")})}catch(e){setSt("Falha ao conectar: "+e.message,"erro")}}
 $("#rec").onclick=()=>{const v=$("#cod").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");if(v){cod=v;conectar()}};
 // Demonstração
 const dem=()=>{const g=i=>+$("#d-"+i).value;for(const i of["i","t","u","r"])$("#o-"+i).textContent=g(i);aplicar({lampada_ligada:$("#d-on").checked,intensidade_luz:g("i"),temperatura:g("t"),umidade:g("u"),ruido_db:g("r")},"demo")};

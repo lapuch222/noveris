@@ -1,0 +1,16 @@
+ANHANGÁ AI Assistant V6 — Flutter/Android
+
+1. Baixe o ZIP em Downloads.
+2. Abra PowerShell em C:\Users\alela\Downloads\anhanga_mobile
+3. Expand-Archive -LiteralPath "$env:USERPROFILE\Downloads\ANHANGA_Chat_V6.zip" -DestinationPath "." -Force
+4. powershell -ExecutionPolicy Bypass -File ".\anhanga_chat_v6\INSTALAR_CHAT_V6.ps1"
+5. flutter run
+
+Recursos:
+- Ícone do microfone no campo de mensagem: dita em pt-BR; você decide quando enviar.
+- Ícone PDF no cabeçalho do chat: gera/compartilha relatório das até 500 últimas sessões acessíveis.
+- Sino no cabeçalho: abre um temporizador manual; alerta na tela cinco minutos antes e ao alcançar o limite.
+
+LIMITAÇÃO: temporizador não envia notificações com aplicativo em segundo plano/fechado e NÃO está integrado ao timer Android principal do ANHANGÁ. O app deve continuar aberto nessa tela.
+
+O script cria backups antes de modificar seus arquivos. Não altera main.dart, Edge Functions ou schema do Supabase. Não envia credenciais da API ao aplicativo.

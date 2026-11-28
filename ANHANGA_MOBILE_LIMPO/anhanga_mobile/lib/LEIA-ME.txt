@@ -1,0 +1,17 @@
+ANHANGÁ — Integração Neon Sunset Edition
+
+1. Faça backup do seu lib/main.dart.
+2. Substitua lib/main.dart pelo arquivo desta pasta.
+3. Copie os três arquivos adicionais de lib/ para a pasta lib/ do projeto.
+4. Copie assets/animacoes/anhanga_abertura_neon_sunset.html para a mesma pasta no projeto.
+5. No pubspec.yaml ORIGINAL, dentro de dependencies, adicione:
+     shared_preferences: ^2.5.3
+     webview_flutter: ^4.10.0
+   Dentro de flutter/assets, adicione:
+     - assets/animacoes/anhanga_abertura_neon_sunset.html
+   Não substitua seu pubspec.yaml original pelo arquivo de instruções deste ZIP.
+6. Execute flutter pub get, flutter analyze e flutter run.
+7. Abra o ícone de paleta no topo do painel e equipe Neon Sunset Edition.
+8. Feche e reabra o aplicativo para ver a nova abertura.
+
+Observações: a abertura especial espera o toque do usuário, sem encerramento automático de 4 segundos. A aparência neon foi aplicada ao tema geral e cartões principais; telas auxiliares com cores fixas podem precisar de refinamento posterior. O HTML contém a arte original embutida. Não foi possível executar Flutter neste ambiente; teste no dispositivo antes de gerar APK.

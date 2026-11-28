@@ -1,4 +1,5 @@
-﻿import 'chatbot_screen.dart';
+import 'neon_sunset_garagem.dart';
+import 'chatbot_screen.dart';
 import 'ranking_jogos_anhanga.dart';
 import 'icone_jogo_android.dart';
 import 'painel_dispositivos.dart';
@@ -7,6 +8,9 @@ import 'agenda_inteligente.dart';
 import 'agenda_prazo_android.dart';
 import 'agenda_automatica.dart';
 import 'perfil_gamer_jogos.dart';
+import 'edicoes_visual.dart';
+import 'neon_sunset_abertura.dart';
+import 'tema_edicoes.dart';
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -48,6 +52,7 @@ Future<void> main() async {
     publishableKey: 'sb_publishable_g7shyNcyFgyvNJYs0bHJBQ_kImp4quN',
   );
 
+  await TemaEdicoes.carregar();
   runApp(const AnhangaApp());
 }
 
@@ -261,19 +266,29 @@ class AnhangaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'ANHANGÁ',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF04090D),
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF5FD4EC),
-          brightness: Brightness.dark,
-        ),
-      ),
-      home: const AnhangaInicial(),
+    return ValueListenableBuilder<EdicaoVisual>(
+      valueListenable: TemaEdicoes.edicao,
+      builder: (context, edicao, _) {
+        final neon = edicao == EdicaoVisual.neonSunset;
+        return MaterialApp(
+          title: 'ANHANGÁ',
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(
+            useMaterial3: true,
+            brightness: Brightness.dark,
+            scaffoldBackgroundColor: neon
+                ? const Color(0xFF120720)
+                : const Color(0xFF04090D),
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: neon
+                  ? const Color(0xFFFF40C8)
+                  : const Color(0xFF5FD4EC),
+              brightness: Brightness.dark,
+            ),
+          ),
+          home: const AnhangaInicial(),
+        );
+      },
     );
   }
 }
@@ -302,8 +317,6 @@ class _AnhangaInicialState extends State<AnhangaInicial> {
     assinaturaAuth = supabase.auth.onAuthStateChange.listen((_) {
       if (mounted) setState(() {});
     });
-
-    timer = Timer(const Duration(seconds: 4), fecharAbertura);
   }
 
   void fecharAbertura() {
@@ -326,6 +339,9 @@ class _AnhangaInicialState extends State<AnhangaInicial> {
   @override
   Widget build(BuildContext context) {
     if (abertura) {
+      if (TemaEdicoes.edicao.value == EdicaoVisual.neonSunset) {
+        return NeonSunsetAbertura(onEntrar: fecharAbertura);
+      }
       return AnhangaAbertura(onEntrar: fecharAbertura);
     }
 
@@ -877,7 +893,39 @@ class _AnhangaPainelState extends State<AnhangaPainel>
   void abrirQuartoVirtual() {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => QuartoVirtualPage(sessoes: sessoes),
+        builder: (context) {
+          final quartoOriginal = QuartoVirtualPage(sessoes: sessoes);
+
+          if (TemaEdicoes.edicao.value != EdicaoVisual.neonSunset) {
+            return quartoOriginal;
+          }
+
+          return ColorFiltered(
+            colorFilter: const ColorFilter.matrix([
+              0,
+              0,
+              1,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+            ]),
+            child: quartoOriginal,
+          );
+        },
       ),
     );
   }
@@ -1657,6 +1705,10 @@ class _AnhangaPainelState extends State<AnhangaPainel>
   Color get destaque {
     if (altoContraste) return Colors.yellow;
 
+    if (TemaEdicoes.edicao.value == EdicaoVisual.neonSunset &&
+        paleta == 'Padrão') {
+      return const Color(0xFFFF55C8);
+    }
     switch (paleta) {
       case 'Protanopia':
         return const Color(0xFF5AA9FF);
@@ -1677,10 +1729,18 @@ class _AnhangaPainelState extends State<AnhangaPainel>
       margin: const EdgeInsets.only(bottom: 15),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: altoContraste ? Colors.black : const Color(0xFF0A1720),
+        color: altoContraste
+            ? Colors.black
+            : (TemaEdicoes.edicao.value == EdicaoVisual.neonSunset
+                  ? const Color(0xFF260E3B)
+                  : const Color(0xFF0A1720)),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: altoContraste ? Colors.white : const Color(0xFF1B3B4A),
+          color: altoContraste
+              ? Colors.white
+              : (TemaEdicoes.edicao.value == EdicaoVisual.neonSunset
+                    ? const Color(0xFFFF40C8)
+                    : const Color(0xFF1B3B4A)),
         ),
       ),
       child: Column(
@@ -1802,22 +1862,62 @@ class _AnhangaPainelState extends State<AnhangaPainel>
     destaque: destaque,
   );
 
+  // Cores dos graficos conforme a edicao selecionada.
+  // Acessibilidade tem prioridade sobre o efeito neon.
+  Widget aplicarTemaNosGraficos(Widget grafico) {
+    final neon = TemaEdicoes.edicao.value == EdicaoVisual.neonSunset;
+
+    if (!neon || altoContraste || paleta != 'Padrão') {
+      return grafico;
+    }
+
+    return ColorFiltered(
+      colorFilter: const ColorFilter.matrix([
+        1.05,
+        0.00,
+        0.50,
+        0,
+        0,
+        0.00,
+        0.65,
+        0.18,
+        0,
+        0,
+        0.30,
+        0.10,
+        1.15,
+        0,
+        0,
+        0.00,
+        0.00,
+        0.00,
+        1,
+        0,
+      ]),
+      child: grafico,
+    );
+  }
+
   Widget graficoSessoes() {
-    return GraficoHorizontalSessoes(
-      pontos: pontosRecentes,
-      paleta: paletaDosGraficos,
-      periodo: descricaoPeriodo,
-      limite: limiteSessao.toDouble(),
+    return aplicarTemaNosGraficos(
+      GraficoHorizontalSessoes(
+        pontos: pontosRecentes,
+        paleta: paletaDosGraficos,
+        periodo: descricaoPeriodo,
+        limite: limiteSessao.toDouble(),
+      ),
     );
   }
 
   Widget graficoBarras() {
-    return GraficoCartesianoSessoes(
-      pontos: pontosRecentes,
-      paleta: paletaDosGraficos,
-      periodo: descricaoPeriodo,
-      linhas: false,
-      limite: limiteSessao.toDouble(),
+    return aplicarTemaNosGraficos(
+      GraficoCartesianoSessoes(
+        pontos: pontosRecentes,
+        paleta: paletaDosGraficos,
+        periodo: descricaoPeriodo,
+        linhas: false,
+        limite: limiteSessao.toDouble(),
+      ),
     );
   }
 
@@ -1846,12 +1946,14 @@ class _AnhangaPainelState extends State<AnhangaPainel>
   }
 
   Widget graficoLinhas() {
-    return GraficoCartesianoSessoes(
-      pontos: pontosPorDia,
-      paleta: paletaDosGraficos,
-      periodo: descricaoPeriodo,
-      linhas: true,
-      limite: null,
+    return aplicarTemaNosGraficos(
+      GraficoCartesianoSessoes(
+        pontos: pontosPorDia,
+        paleta: paletaDosGraficos,
+        periodo: descricaoPeriodo,
+        linhas: true,
+        limite: null,
+      ),
     );
   }
 
@@ -1862,11 +1964,13 @@ class _AnhangaPainelState extends State<AnhangaPainel>
       return inteiro(s['quantidade_pausas']) > 0;
     }).length;
 
-    return GraficoRoscaPausas(
-      comPausas: comPausas,
-      semPausas: dados.length - comPausas,
-      paleta: paletaDosGraficos,
-      periodo: descricaoPeriodo,
+    return aplicarTemaNosGraficos(
+      GraficoRoscaPausas(
+        comPausas: comPausas,
+        semPausas: dados.length - comPausas,
+        paleta: paletaDosGraficos,
+        periodo: descricaoPeriodo,
+      ),
     );
   }
 
@@ -1910,6 +2014,14 @@ class _AnhangaPainelState extends State<AnhangaPainel>
   Widget telaPainel() {
     return Column(
       children: [
+        if (TemaEdicoes.edicao.value == EdicaoVisual.neonSunset)
+          NeonSunsetGaragem(
+            secao: NeonSecao.inicio,
+            partidas: sessoesPeriodo.length,
+            minutos: minutosPeriodo,
+            pausas: pausasPeriodo,
+            aoVerPartidas: () => setState(() => pagina = 3),
+          ),
         cartao(
           'Olá, jogador!',
           const Text(
@@ -1929,11 +2041,89 @@ class _AnhangaPainelState extends State<AnhangaPainel>
                 'e o barulho do seu quarto gamer virtual.',
               ),
               const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: abrirQuartoVirtual,
-                icon: const Icon(Icons.meeting_room_outlined),
-                label: const Text('Entrar no meu quarto'),
-              ),
+              if (TemaEdicoes.edicao.value == EdicaoVisual.neonSunset)
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [
+                        Color(0xFFFF4DA6),
+                        Color(0xFFAA45DF),
+                        Color(0xFF6845D9),
+                      ],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: const Color(0xFFFFB36B),
+                      width: 1.3,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFFF4DA6).withValues(alpha: 0.35),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: abrirQuartoVirtual,
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 17,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.nightlife_rounded,
+                              color: Color(0xFFFFD58D),
+                              size: 28,
+                            ),
+                            SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'MEU QUARTO • NEON SUNSET',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                  SizedBox(height: 3),
+                                  Text(
+                                    'Entre no seu refúgio tropical gamer',
+                                    style: TextStyle(
+                                      color: Color(0xFFFFE2F5),
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              Icons.arrow_forward_ios_rounded,
+                              color: Colors.white,
+                              size: 18,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                FilledButton.icon(
+                  onPressed: abrirQuartoVirtual,
+                  icon: const Icon(Icons.meeting_room_outlined),
+                  label: const Text('Entrar no meu quarto'),
+                ),
             ],
           ),
         ),
@@ -3086,20 +3276,49 @@ class _AnhangaPainelState extends State<AnhangaPainel>
           );
           break;
         case 2:
-          conteudo = telaAnalise();
+          conteudo = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (TemaEdicoes.edicao.value == EdicaoVisual.neonSunset)
+                NeonSunsetGaragem(
+                  secao: NeonSecao.ritmo,
+                  partidas: sessoesPeriodo.length,
+                  minutos: minutosPeriodo,
+                  pausas: pausasPeriodo,
+                ),
+              telaAnalise(),
+            ],
+          );
           break;
         case 3:
-          conteudo = telaHistorico();
+          conteudo = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (TemaEdicoes.edicao.value == EdicaoVisual.neonSunset)
+                NeonSunsetGaragem(
+                  secao: NeonSecao.partidas,
+                  partidas: sessoesPeriodo.length,
+                  minutos: minutosPeriodo,
+                  pausas: pausasPeriodo,
+                ),
+              telaHistorico(),
+            ],
+          );
           break;
         default:
           conteudo = telaPreferencias();
       }
     }
 
+    final neon = TemaEdicoes.edicao.value == EdicaoVisual.neonSunset;
     return Scaffold(
-      backgroundColor: altoContraste ? Colors.black : const Color(0xFF04090D),
+      backgroundColor: altoContraste
+          ? Colors.black
+          : (neon ? const Color(0xFF120720) : const Color(0xFF04090D)),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF08151D),
+        backgroundColor: neon
+            ? const Color(0xFF2A0B3E)
+            : const Color(0xFF08151D),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -3118,6 +3337,13 @@ class _AnhangaPainelState extends State<AnhangaPainel>
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Edições de Visual',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const EdicoesVisualPage()),
+            ),
+            icon: const Icon(Icons.palette_outlined),
+          ),
           IconButton(
             tooltip: 'Atualizar minhas partidas',
             onPressed: atualizarTudo,
@@ -3149,9 +3375,9 @@ class _AnhangaPainelState extends State<AnhangaPainel>
       ),
       floatingActionButton: FloatingActionButton.extended(
         tooltip: 'Conversar com o ANHANGÁ AI',
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const ChatbotScreen()),
-        ),
+        onPressed: () =>
+            Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const ChatbotScreen())),
         icon: const Icon(Icons.smart_toy_outlined),
         label: const Text('Chat IA'),
       ),
@@ -3173,5 +3399,3 @@ class _AnhangaPainelState extends State<AnhangaPainel>
     );
   }
 }
-
-
